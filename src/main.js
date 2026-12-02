@@ -1480,26 +1480,27 @@ function tuneQuality(rawDt) {
 }
 
 function updateRaceFlow() {
-  const t = G.simTime;
+  // `t` is the i18n function here; shadowing it made t('race.go') throw at GO (#17).
+  const now = G.simTime;
   if (G.phase === 'grid') {
-    const lit = Math.floor(t - G.lightsStart) + 1;
+    const lit = Math.floor(now - G.lightsStart) + 1;
     const n = clamp(lit, 0, 5);
-    if (t >= G.lightsStart && n !== G.lightsShown) {
+    if (now >= G.lightsStart && n !== G.lightsShown) {
       G.lightsShown = n;
       if (n > 0) audio.beep(440, 0.15, 0.15);
     }
-    trackScene.setStartLights(t >= G.lightsStart ? n : 0, false);
-    hud.setLights(t >= G.lightsStart ? n : 0, false, true);
-    if (t >= G.goTime) {
+    trackScene.setStartLights(now >= G.lightsStart ? n : 0, false);
+    hud.setLights(now >= G.lightsStart ? n : 0, false, true);
+    if (now >= G.goTime) {
       G.phase = 'go';
       audio.beep(880, 0.35, 0.2);
       hud.flash(t('race.go'), 900, 'good');
       hud.fadeKeys(5000);
       trackScene.setStartLights(0, true);
       hud.setLights(0, true, true);
-      G.greenUntil = t + 1.5;
+      G.greenUntil = now + 1.5;
     }
-  } else if (G.greenUntil && t > G.greenUntil) {
+  } else if (G.greenUntil && now > G.greenUntil) {
     G.greenUntil = 0;
     trackScene.setStartLights(0, false);
     hud.setLights(0, false, false);
@@ -1510,17 +1511,17 @@ function updateRaceFlow() {
   const spectating = G.mode === 'online' && G.phase === 'go' && G.finishAt === null && G.net && !G.grid.includes(G.net.selfId);
   if (spectating) {
     const rows = raceRows();
-    if (rows.length && rows.every((r) => r.finished)) G.finishAt = t - 4;
+    if (rows.length && rows.every((r) => r.finished)) G.finishAt = now - 4;
   }
   if (G.phase === 'go' && G.finishAt !== null && G.mode !== 'trial') {
     const allDone = raceRows().every((r) => r.finished);
     if (!G.resultsShown) {
-      if (allDone || t - G.finishAt > 4) showResults();
+      if (allDone || now - G.finishAt > 4) showResults();
     } else if (ui.current === 'results' && !G.finalShown) {
       // Keep the table live while the rest of the field finishes.
       // The final table must always be drawn, even within the same tick.
       if (allDone) G.finalShown = true;
-      if (allDone || Math.floor(t * 2) !== G.lastResTick) { G.lastResTick = Math.floor(t * 2); showResults(); }
+      if (allDone || Math.floor(now * 2) !== G.lastResTick) { G.lastResTick = Math.floor(now * 2); showResults(); }
     }
   }
 
